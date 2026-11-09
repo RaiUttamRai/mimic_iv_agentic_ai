@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# IDE
+.vscode/
+.idea/
+
+# Node.js / Vue
+node_modules/
+dist/
+
+# Large datasets
+*.csv
+*.csv.gz
+*.parquet
+
+# ML models
+*.pkl
+*.joblib
+*.h5
+
+# Logs
+*.log
