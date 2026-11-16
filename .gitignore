@@ -1,30 +1,32 @@
-# Python
-__pycache__/
-*.pyc
+
+# MIMIC-IV datasets - do not upload
+/dataset/
+*.csv.gz
+*.csv
+*.gz
+
+# Python virtual environment
 .venv/
 venv/
+__pycache__/
+*.pyc
 
-# Environment variables and secrets
+# Environment variables and credentials
 .env
 .env.*
+!.env.example
 
-# IDE
-.vscode/
-.idea/
-
-# Node.js / Vue
-node_modules/
-dist/
-
-# Large datasets
-*.csv
-*.csv.gz
-*.parquet
-
-# ML models
-*.pkl
+# Machine learning models and outputs
+/models/
 *.joblib
-*.h5
+*.pkl
 
-# Logs
-*.log
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
