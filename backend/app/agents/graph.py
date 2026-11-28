@@ -1,48 +1,68 @@
-
 from langgraph.graph import StateGraph, START, END
 
 from app.agents.state import MortalityAgentState
 from app.agents.data_agent import data_agent
+from app.agents.clinical_agent import clinical_agent
 from app.agents.ml_agent import ml_agent
 
 
 def route_after_data(state: MortalityAgentState):
 
     if state.get("error"):
-        return "stop"
+        return "end"
 
-    if not state.get("features"):
-        return "stop"
-
-    return "predict"
+    return "clinical_agent"
 
 
-def build_graph():
+def route_after_clinical(state: MortalityAgentState):
 
-    workflow = StateGraph(MortalityAgentState)
+    if state.get("error"):
+        return "end"
 
-    # Register agent nodes
-    workflow.add_node("data_agent", data_agent)
-    workflow.add_node("ml_agent", ml_agent)
-
-    # Start with Data Agent
-    workflow.add_edge(START, "data_agent")
-
-    # Conditional routing
-    workflow.add_conditional_edges(
-        "data_agent",
-        route_after_data,
-        {
-            "predict": "ml_agent",
-            "stop": END,
-        },
-    )
-
-    # End after ML prediction
-    workflow.add_edge("ml_agent", END)
-
-    # Compile the workflow
-    return workflow.compile()
+    return "ml_agent"
 
 
-mortality_graph = build_graph()
+# Create workflow
+workflow = StateGraph(MortalityAgentState)
+
+
+# Register agents
+workflow.add_node("data_agent", data_agent)
+
+workflow.add_node("clinical_agent", clinical_agent)
+
+workflow.add_node("ml_agent", ml_agent)
+
+
+# Define starting point
+workflow.add_edge(START, "data_agent")
+
+
+# Route after Data Agent
+workflow.add_conditional_edges(
+    "data_agent",
+    route_after_data,
+    {
+        "clinical_agent": "clinical_agent",
+        "end": END,
+    },
+)
+
+
+# Route after Clinical Agent
+workflow.add_conditional_edges(
+    "clinical_agent",
+    route_after_clinical,
+    {
+        "ml_agent": "ml_agent",
+        "end": END,
+    },
+)
+
+
+# Define ending point
+workflow.add_edge("ml_agent", END)
+
+
+# Compile workflow
+mortality_graph = workflow.compile()
