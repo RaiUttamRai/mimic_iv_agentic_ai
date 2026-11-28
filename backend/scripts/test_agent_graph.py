@@ -1,5 +1,5 @@
 
-import json
+from pprint import pprint
 
 from app.agents.graph import mortality_graph
 
@@ -7,50 +7,64 @@ from app.agents.graph import mortality_graph
 def test_agent_graph():
 
     print("\nMIMIC-IV AGENTIC AI WORKFLOW TEST")
-    print("=" * 50)
+    print("=" * 60)
 
-    stay_id = int(input("Enter ICU Stay ID: "))
-
+    # Initial user input
     initial_state = {
-        "stay_id": stay_id
+        "stay_id": 30000153
     }
 
-    print("\nExecuting LangGraph workflow...")
-
+    # Execute complete five-agent workflow
     result = mortality_graph.invoke(initial_state)
 
+    # Check workflow errors
     if result.get("error"):
-        print("\nWORKFLOW ERROR")
-        print(result["error"])
-        return
+        raise RuntimeError(result["error"])
 
-    if not result.get("prediction"):
-        print("\nNo prediction was generated.")
-        return
+    # Verify all required agent outputs
+    required_keys = [
+        "stay_id",
+        "subject_id",
+        "features",
+        "clinical_summary",
+        "prediction",
+        "reasoning_summary",
+        "final_report"
+    ]
 
-    print("\nPATIENT INFORMATION")
-    print("-" * 40)
+    print("\nAGENT OUTPUT VALIDATION")
+    print("-" * 60)
 
-    print("ICU Stay ID:", result["stay_id"])
-    print("Subject ID:", result["subject_id"])
+    for key in required_keys:
 
-    print("\nCLINICAL FEATURES")
-    print("-" * 40)
+        if key not in result or result[key] is None:
+            raise AssertionError(
+                f"Missing required output: {key}"
+            )
 
-    for key, value in result["features"].items():
-        print(f"{key}: {value}")
+        print(f"{key}: SUCCESS")
 
-    print("\nMORTALITY PREDICTION")
-    print("-" * 40)
+    # Retrieve final report
+    final_report = result["final_report"]
 
-    print(
-        json.dumps(
-            result["prediction"],
-            indent=4
-        )
-    )
+    # Verify report prediction matches ML prediction
+    assert (
+        final_report["mortality_assessment"]
+        ["mortality_probability"]
+        ==
+        result["prediction"]["mortality_probability"]
+    ), "Mortality probability mismatch"
 
-    print("\nAgentic AI workflow completed successfully!")
+    # Display final report
+    print("\nFINAL MORTALITY ASSESSMENT REPORT")
+    print("=" * 60)
+
+    pprint(final_report, sort_dicts=False)
+
+    print("\nALL AGENT VALIDATION CHECKS PASSED")
+
+    print("\nAGENT WORKFLOW COMPLETED")
+    print("=" * 60)
 
 
 if __name__ == "__main__":

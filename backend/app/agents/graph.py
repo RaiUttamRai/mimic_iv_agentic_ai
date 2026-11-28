@@ -1,68 +1,61 @@
+
 from langgraph.graph import StateGraph, START, END
 
 from app.agents.state import MortalityAgentState
 from app.agents.data_agent import data_agent
 from app.agents.clinical_agent import clinical_agent
 from app.agents.ml_agent import ml_agent
+from app.agents.reasoning_agent import reasoning_agent
+from app.agents.report_agent import report_agent
 
 
-def route_after_data(state: MortalityAgentState):
+def build_mortality_graph():
 
-    if state.get("error"):
-        return "end"
+    # Create workflow
+    workflow = StateGraph(MortalityAgentState)
 
-    return "clinical_agent"
+    # Register all agents
+    workflow.add_node("data_agent", data_agent)
 
+    workflow.add_node("clinical_agent", clinical_agent)
 
-def route_after_clinical(state: MortalityAgentState):
+    workflow.add_node("ml_agent", ml_agent)
 
-    if state.get("error"):
-        return "end"
+    workflow.add_node("reasoning_agent", reasoning_agent)
 
-    return "ml_agent"
+    workflow.add_node("report_agent", report_agent)
 
+    # Define workflow connections
+    workflow.add_edge(START, "data_agent")
 
-# Create workflow
-workflow = StateGraph(MortalityAgentState)
+    workflow.add_edge(
+        "data_agent",
+        "clinical_agent"
+    )
 
+    workflow.add_edge(
+        "clinical_agent",
+        "ml_agent"
+    )
 
-# Register agents
-workflow.add_node("data_agent", data_agent)
+    workflow.add_edge(
+        "ml_agent",
+        "reasoning_agent"
+    )
 
-workflow.add_node("clinical_agent", clinical_agent)
+    workflow.add_edge(
+        "reasoning_agent",
+        "report_agent"
+    )
 
-workflow.add_node("ml_agent", ml_agent)
+    workflow.add_edge(
+        "report_agent",
+        END
+    )
 
-
-# Define starting point
-workflow.add_edge(START, "data_agent")
-
-
-# Route after Data Agent
-workflow.add_conditional_edges(
-    "data_agent",
-    route_after_data,
-    {
-        "clinical_agent": "clinical_agent",
-        "end": END,
-    },
-)
-
-
-# Route after Clinical Agent
-workflow.add_conditional_edges(
-    "clinical_agent",
-    route_after_clinical,
-    {
-        "ml_agent": "ml_agent",
-        "end": END,
-    },
-)
+    # Compile workflow
+    return workflow.compile()
 
 
-# Define ending point
-workflow.add_edge("ml_agent", END)
-
-
-# Compile workflow
-mortality_graph = workflow.compile()
+# Create executable graph
+mortality_graph = build_mortality_graph()

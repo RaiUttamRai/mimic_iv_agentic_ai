@@ -60,7 +60,7 @@ def reasoning_agent(state: MortalityAgentState):
     interpretation = (
         f"The estimated in-hospital mortality "
         f"probability is {probability * 100:.2f}%. "
-        f"The prediction is {risk_status.replace('_', ' ')} "
+        f"The prediction is {'above' if probability >= threshold else 'below'} "
         f"the classification threshold of "
         f"{threshold * 100:.2f}%. "
         f"Clinical analysis identified "
