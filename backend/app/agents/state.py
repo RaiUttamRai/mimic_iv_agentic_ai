@@ -7,5 +7,7 @@ class MortalityAgentState(TypedDict, total=False):
     subject_id: int
     features: dict[str, Any]
     prediction: dict[str, Any]
-    error: str
     clinical_summary: dict[str, Any]
+    reasoning_summary: dict[str, Any]
+    error: str
+    
