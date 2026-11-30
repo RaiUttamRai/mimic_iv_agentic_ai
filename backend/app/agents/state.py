@@ -1,26 +1,34 @@
-
-from typing import TypedDict, Any
+from typing import TypedDict, Any, Literal
 
 
 class MortalityAgentState(TypedDict, total=False):
+
+    # Input mode
+    input_mode: Literal["database", "manual"]
 
     # Patient identification
     stay_id: int
     subject_id: int
 
-    # Data Agent
+    # Manual input
+    manual_features: dict[str, Any]
+
+    # Supervisor output
+    supervisor_decision: str
+
+    # Data Agent output
     features: dict[str, Any]
 
-    # Clinical Agent
+    # Clinical Agent output
     clinical_summary: dict[str, Any]
 
-    # ML Agent
+    # ML Agent output
     prediction: dict[str, Any]
 
-    # Reasoning Agent
+    # Reasoning Agent output
     reasoning_summary: dict[str, Any]
 
-    # Report Agent
+    # Report Agent output
     final_report: dict[str, Any]
 
     # Error handling
