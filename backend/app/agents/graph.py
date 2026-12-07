@@ -8,41 +8,25 @@ from app.agents.data_agent import data_agent
 from app.agents.manual_input_agent import manual_input_agent
 from app.agents.clinical_agent import clinical_agent
 from app.agents.ml_agent import ml_agent
+from app.agents.explainability_agent import explainability_agent
 from app.agents.reasoning_agent import reasoning_agent
 from app.agents.report_agent import report_agent
 
 
-# Supervisor routing function
+# Supervisor routing
 def route_supervisor(state: MortalityAgentState):
 
-    print("\nSUPERVISOR ROUTING DEBUG")
-    print("-" * 60)
-
-    print("State keys:", list(state.keys()))
-    print("Input mode:", state.get("input_mode"))
-    print("Decision:", state.get("supervisor_decision"))
-    print("Error:", state.get("error"))
-
     if state.get("error"):
-        print("Routing to END")
         return "end"
 
-    decision = state.get("supervisor_decision")
-
-    if decision == "data_agent":
-        print("Routing confirmed: DATA AGENT")
-        return "data_agent"
-
-    if decision == "manual_input_agent":
-        print("Routing confirmed: MANUAL INPUT AGENT")
-        return "manual_input_agent"
-
-    raise ValueError(
-        f"Unexpected supervisor decision: {decision}"
+    return state.get(
+        "supervisor_decision",
+        "end"
     )
 
-# Check errors after each agent
-def check_error(state: MortalityAgentState):
+
+# Check whether an agent failed
+def check_agent_status(state: MortalityAgentState):
 
     if state.get("error"):
         return "end"
@@ -50,113 +34,136 @@ def check_error(state: MortalityAgentState):
     return "continue"
 
 
-# Build complete mortality workflow
 def build_mortality_graph():
 
     workflow = StateGraph(MortalityAgentState)
 
-    # Register all seven agents
+    # Register all eight agents
+
     workflow.add_node(
-        "supervisor_agent", supervisor_agent
+        "supervisor_agent",
+        supervisor_agent
     )
 
     workflow.add_node(
-        "data_agent", data_agent
+        "data_agent",
+        data_agent
     )
 
     workflow.add_node(
-        "manual_input_agent", manual_input_agent
+        "manual_input_agent",
+        manual_input_agent
     )
 
     workflow.add_node(
-        "clinical_agent", clinical_agent
+        "clinical_agent",
+        clinical_agent
     )
 
     workflow.add_node(
-        "ml_agent", ml_agent
+        "ml_agent",
+        ml_agent
     )
 
     workflow.add_node(
-        "reasoning_agent", reasoning_agent
+        "explainability_agent",
+        explainability_agent
     )
 
     workflow.add_node(
-        "report_agent", report_agent
+        "reasoning_agent",
+        reasoning_agent
     )
 
-    # Start with Supervisor Agent
+    workflow.add_node(
+        "report_agent",
+        report_agent
+    )
+
+    # Start workflow
     workflow.add_edge(
-        START, "supervisor_agent"
+        START,
+        "supervisor_agent"
     )
 
-    # Select database or manual workflow
+    # Supervisor routing
     workflow.add_conditional_edges(
         "supervisor_agent",
         route_supervisor,
         {
             "data_agent": "data_agent",
             "manual_input_agent": "manual_input_agent",
-            "end": END,
+            "end": END
         }
     )
 
-    # Database route
+    # Data Agent -> Clinical Agent
     workflow.add_conditional_edges(
         "data_agent",
-        check_error,
+        check_agent_status,
         {
             "continue": "clinical_agent",
-            "end": END,
+            "end": END
         }
     )
 
-    # Manual route
+    # Manual Input Agent -> Clinical Agent
     workflow.add_conditional_edges(
         "manual_input_agent",
-        check_error,
+        check_agent_status,
         {
             "continue": "clinical_agent",
-            "end": END,
+            "end": END
         }
     )
 
-    # Clinical Agent route
+    # Clinical Agent -> ML Agent
     workflow.add_conditional_edges(
         "clinical_agent",
-        check_error,
+        check_agent_status,
         {
             "continue": "ml_agent",
-            "end": END,
+            "end": END
         }
     )
 
-    # ML Agent route
+    # ML Agent -> Explainability Agent
     workflow.add_conditional_edges(
         "ml_agent",
-        check_error,
+        check_agent_status,
+        {
+            "continue": "explainability_agent",
+            "end": END
+        }
+    )
+
+    # Explainability Agent -> Reasoning Agent
+    workflow.add_conditional_edges(
+        "explainability_agent",
+        check_agent_status,
         {
             "continue": "reasoning_agent",
-            "end": END,
+            "end": END
         }
     )
 
-    # Reasoning Agent route
+    # Reasoning Agent -> Report Agent
     workflow.add_conditional_edges(
         "reasoning_agent",
-        check_error,
+        check_agent_status,
         {
             "continue": "report_agent",
-            "end": END,
+            "end": END
         }
     )
 
-    # Complete workflow
+    # Finish workflow
     workflow.add_edge(
-        "report_agent", END
+        "report_agent",
+        END
     )
 
     return workflow.compile()
 
 
-# Compile executable graph
 mortality_graph = build_mortality_graph()
