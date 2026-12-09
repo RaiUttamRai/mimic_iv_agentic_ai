@@ -30,3 +30,18 @@ __pycache__/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Restricted research outputs
+backend/outputs/
+
+# Environment variables
+.env
+backend/.env
+
+# Restricted MIMIC-IV research outputs
+backend/outputs/
+models/experiments/
+*.joblib
+
+# Virtual environment
+backend/.venv/
