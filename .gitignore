@@ -45,3 +45,16 @@ models/experiments/
 
 # Virtual environment
 backend/.venv/
+# Restricted MIMIC-IV research outputs
+backend/outputs/
+models/experiments/
+
+# Patient-level prediction artifacts
+**/test_predictions.npz
+**/oof_calibration_predictions.npz
+**/v3_candidate_split_manifest.csv
+
+# Local environment
+.env
+backend/.env
+backend/.venv/
